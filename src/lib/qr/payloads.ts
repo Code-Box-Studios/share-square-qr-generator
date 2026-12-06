@@ -20,7 +20,7 @@ function fail(
 }
 
 function escapeWifiField(value: string): string {
-  return value.replace(/([\\;,"':])/g, '\\$1');
+  return value.replace(/([\\;,":])/g, '\\$1');
 }
 
 function escapeVcardValue(value: string): string {

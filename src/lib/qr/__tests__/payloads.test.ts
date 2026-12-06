@@ -51,6 +51,18 @@ describe('encodeQrPayload', () => {
       payload: 'WIFI:T:WPA;S:My\\\\\\;Net\\:1;P:p\\,a\\"ss;H:true;;',
     });
 
+    const apostropheSsid = encodeQrPayload({
+      type: 'wifi',
+      ssid: "Jess's Wi-Fi",
+      password: 'pw',
+      encryption: 'WPA',
+      hidden: false,
+    });
+    expect(apostropheSsid).toEqual({
+      ok: true,
+      payload: "WIFI:T:WPA;S:Jess's Wi-Fi;P:pw;H:false;;",
+    });
+
     const openNet = encodeQrPayload({
       type: 'wifi',
       ssid: 'CafeGuest',
