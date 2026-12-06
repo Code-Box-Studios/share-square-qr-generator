@@ -229,7 +229,9 @@ export function StylePanel({
           {/* STYLE TAB */}
           <TabsContent value="style" className="space-y-4 pt-3">
             <div className="space-y-2">
-              <Label>Module (Dot) Shape</Label>
+              <div className="text-sm leading-none font-medium">
+                Module (Dot) Shape
+              </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(
                   [
@@ -318,7 +320,9 @@ export function StylePanel({
             </div>
 
             <div className="space-y-2">
-              <Label>Corner Finder Eye Style</Label>
+              <div className="text-sm leading-none font-medium">
+                Corner Finder Eye Style
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
@@ -498,7 +502,9 @@ export function StylePanel({
                   }
                 />
                 <div className="space-y-1.5">
-                  <Label>Gradient Angle</Label>
+                  <div className="text-sm leading-none font-medium">
+                    Gradient Angle
+                  </div>
                   <SearchableSelect
                     value={style.fgGradientAngle}
                     options={ANGLE_OPTIONS}
@@ -605,7 +611,9 @@ export function StylePanel({
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <Label>Logo Size</Label>
+                    <span className="text-sm leading-none font-medium">
+                      Logo Size
+                    </span>
                     <span className="font-mono font-semibold">
                       {Math.round(style.logo.scale * 100)}%
                     </span>
@@ -731,7 +739,9 @@ export function StylePanel({
           <TabsContent value="advanced" className="space-y-4 pt-3">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label>Error Correction Level</Label>
+                <div className="text-sm leading-none font-medium">
+                  Error Correction Level
+                </div>
                 {style.logo && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
                     <Lock className="size-3" />
@@ -770,7 +780,9 @@ export function StylePanel({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <Label>Quiet Zone Margin</Label>
+                <span className="text-sm leading-none font-medium">
+                  Quiet Zone Margin
+                </span>
                 <span className="font-mono font-semibold">
                   {style.quietZone} modules
                 </span>

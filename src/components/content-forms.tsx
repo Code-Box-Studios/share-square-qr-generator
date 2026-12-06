@@ -211,7 +211,7 @@ export function ContentForms({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Security</Label>
+              <div className="text-sm leading-none font-medium">Security</div>
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
                 {WIFI_ENCRYPTIONS.map((enc) => (
                   <Button
@@ -303,7 +303,7 @@ export function ContentForms({
         {content.type === 'phone' && (
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label>Action Mode</Label>
+              <div className="text-sm leading-none font-medium">Action Mode</div>
               <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
                 {(
                   [
