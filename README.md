@@ -1,0 +1,1 @@
+# share-square-qr-generator
