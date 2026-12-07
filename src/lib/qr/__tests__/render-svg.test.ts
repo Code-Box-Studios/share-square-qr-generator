@@ -131,6 +131,15 @@ describe('renderQrSvg', () => {
     const shortFont = Number(shortSvg.match(/font-size="(\d+)"/)?.[1]);
     expect(longFont).toBeLessThan(shortFont);
 
+    const pillWideSvg = renderQrSvg(
+      matrix,
+      styleWith({
+        frame: { type: 'bottom-pill', text: 'W'.repeat(32), color: '#4F46E5' },
+      }),
+    );
+    const pillWideFont = Number(pillWideSvg.match(/font-size="(\d+)"/)?.[1]);
+    expect(pillWideFont).toBeLessThanOrEqual(11);
+
     const blankCaptionSvg = renderQrSvg(
       matrix,
       styleWith({

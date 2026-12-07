@@ -88,7 +88,7 @@ export function App() {
           onClearAll={studio.clearAllHistory}
         />
 
-        <Toaster richColors position="bottom-right" />
+        <Toaster theme={resolvedTheme} richColors position="bottom-right" />
       </div>
     </TooltipProvider>
   );

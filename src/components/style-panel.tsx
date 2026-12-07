@@ -1,4 +1,4 @@
-import { useRef, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { ArrowLeftRight, ImagePlus, Lock, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -17,6 +17,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { isValidLogoDataUrl } from '@/lib/qr/render-svg';
 import { normalizeHex } from '@/lib/qr/scannability';
 import type {
   DotStyle,
@@ -112,16 +113,19 @@ export function StylePanel({
   onSwapColors,
 }: StylePanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [isDraggingLogo, setIsDraggingLogo] = useState(false);
   const activePreset = presets.find((p) => p.id === activePresetId);
   const effectiveEc: ErrorCorrectionLevel = style.logo ? 'H' : style.ecLevel;
 
-  const handleLogoUpload = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+  const processLogoFile = (file: File | undefined) => {
     if (!file) return;
 
     if (!ALLOWED_LOGO_TYPES.has(file.type)) {
       toast.error('Please upload a PNG, JPG, SVG, or WebP image.');
+      return;
+    }
+    if (file.size === 0) {
+      toast.error('Logo image file is empty.');
       return;
     }
     if (file.size > MAX_LOGO_FILE_BYTES) {
@@ -131,7 +135,13 @@ export function StylePanel({
 
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
+      if (
+        typeof reader.result !== 'string' ||
+        !isValidLogoDataUrl(reader.result)
+      ) {
+        toast.error('Logo image format could not be verified.');
+        return;
+      }
       const dataUrl = reader.result;
       onUpdateStyle((prev) => ({
         ...prev,
@@ -147,6 +157,27 @@ export function StylePanel({
       toast.error('Unable to read logo image file.');
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleLogoUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    processLogoFile(file);
+  };
+
+  const handleLogoDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDraggingLogo(true);
+  };
+
+  const handleLogoDragLeave = () => {
+    setIsDraggingLogo(false);
+  };
+
+  const handleLogoDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDraggingLogo(false);
+    processLogoFile(event.dataTransfer.files?.[0]);
   };
 
   return (
@@ -560,13 +591,24 @@ export function StylePanel({
               className="hidden"
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed bg-muted/30 p-3.5">
+            <div
+              data-testid="logo-dropzone"
+              onDragOver={handleLogoDragOver}
+              onDragLeave={handleLogoDragLeave}
+              onDrop={handleLogoDrop}
+              className={cn(
+                'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed p-3.5 transition-colors',
+                isDraggingLogo
+                  ? 'border-primary bg-accent/50'
+                  : 'bg-muted/30',
+              )}
+            >
               <div className="space-y-0.5">
                 <div className="text-xs font-semibold text-foreground">
                   Center Logo Overlay
                 </div>
                 <div className="text-[11px] text-muted-foreground">
-                  PNG, JPG, SVG, or WebP up to 2 MB. Processed 100% locally.
+                  Drag &amp; drop or choose PNG, JPG, SVG, or WebP up to 2 MB. Processed 100% locally.
                 </div>
               </div>
               <div className="flex items-center gap-2">

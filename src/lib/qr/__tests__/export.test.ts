@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildExportFilename,
   copyPngToClipboard,
+  downloadSvg,
   svgToPngBlob,
 } from '../export';
 
@@ -115,5 +116,26 @@ describe('export pipeline', () => {
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"></svg>',
     );
     expect(denied).toEqual({ ok: false, reason: 'denied' });
+  });
+
+  it('defers URL.revokeObjectURL after triggering SVG download', () => {
+    vi.useFakeTimers();
+    const createObjectURL = vi.fn(() => 'blob:mock-dl');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL,
+      revokeObjectURL,
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    downloadSvg('<svg xmlns="http://www.w3.org/2000/svg"></svg>', 'test.svg');
+
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-dl');
+    vi.useRealTimers();
   });
 });

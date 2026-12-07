@@ -125,4 +125,51 @@ describe('local history storage', () => {
     expect(afterQuota[0].label).toBe('Newest');
     expect(afterQuota.length).toBeLessThan(4);
   });
+
+  it('preserves existing history when a single new item cannot fit in quota', () => {
+    const baseStyle = createDefaultStyle();
+    saveHistoryItem({
+      label: 'Keep Me',
+      content: makeUrl('https://keep.example'),
+      style: baseStyle,
+    });
+
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+
+    const result = saveHistoryItem({
+      label: 'Too Big',
+      content: makeUrl('https://big.example'),
+      style: baseStyle,
+    });
+
+    expect(result).toHaveLength(1);
+    expect(result[0].label).toBe('Keep Me');
+    expect(loadHistory()[0].label).toBe('Keep Me');
+  });
+
+  it('discards partially corrupted history entries missing nested content or style fields', () => {
+    localStorage.setItem(
+      HISTORY_STORAGE_KEY,
+      JSON.stringify([
+        {
+          id: 'bad-url',
+          createdAt: '2026-12-06T00:00:00.000Z',
+          label: 'Broken URL',
+          content: { type: 'url' },
+          style: createDefaultStyle(),
+        },
+        {
+          id: 'bad-style',
+          createdAt: '2026-12-06T00:00:00.000Z',
+          label: 'Broken Style',
+          content: makeUrl('https://ok.example'),
+          style: { dotStyle: 'square', eyeStyle: 'square', frame: {} },
+        },
+      ]),
+    );
+
+    expect(loadHistory()).toEqual([]);
+  });
 });

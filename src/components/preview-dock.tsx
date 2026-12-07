@@ -26,6 +26,7 @@ import {
   downloadPng,
   downloadSvg,
 } from '@/lib/qr/export';
+import { parseSvgViewBox } from '@/lib/qr/render-svg';
 import type {
   ExportResolution,
   MatrixBuildResult,
@@ -36,13 +37,15 @@ import type {
 } from '@/lib/qr/types';
 import { cn } from '@/lib/utils';
 
-const RESOLUTION_OPTIONS: readonly SearchableSelectOption<ExportResolution>[] =
-  [
-    { value: 512, label: '512 × 512 px', keywords: 'small web' },
-    { value: 1024, label: '1024 × 1024 px', keywords: 'standard' },
-    { value: 2048, label: '2048 × 2048 px', keywords: 'hd print' },
-    { value: 4096, label: '4096 × 4096 px', keywords: '4k ultra print' },
-  ];
+const BASE_RESOLUTIONS: readonly {
+  value: ExportResolution;
+  keywords: string;
+}[] = [
+  { value: 512, keywords: 'small web' },
+  { value: 1024, keywords: 'standard' },
+  { value: 2048, keywords: 'hd print' },
+  { value: 4096, keywords: '4k ultra print' },
+];
 
 interface PreviewDockProps {
   activeType: QrContentType;
@@ -72,6 +75,15 @@ export function PreviewDock({
 
   const isExportable = Boolean(currentSvg);
   const displaySvg = currentSvg ?? lastValidSvg;
+  const viewBox = displaySvg ? parseSvgViewBox(displaySvg) : null;
+  const resolutionOptions: SearchableSelectOption<ExportResolution>[] =
+    BASE_RESOLUTIONS.map(({ value, keywords }) => {
+      if (!viewBox) {
+        return { value, label: `${value} px width`, keywords };
+      }
+      const height = Math.round(value * (viewBox.height / viewBox.width));
+      return { value, label: `${value} × ${height} px`, keywords };
+    });
   const pauseMessage = !encodedPayload.ok
     ? encodedPayload.message
     : matrixResult && !matrixResult.ok
@@ -106,8 +118,16 @@ export function PreviewDock({
 
   const handleCopyPayload = async () => {
     if (!encodedPayload.ok) return;
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.clipboard ||
+      typeof navigator.clipboard.writeText !== 'function'
+    ) {
+      toast.error('Clipboard is unavailable — copy the payload text manually.');
+      return;
+    }
     try {
-      await navigator.clipboard?.writeText(encodedPayload.payload);
+      await navigator.clipboard.writeText(encodedPayload.payload);
       setCopiedPayload(true);
       toast.success('Encoded payload copied.');
       setTimeout(() => setCopiedPayload(false), 1600);
@@ -296,7 +316,7 @@ export function PreviewDock({
             </Button>
             <SearchableSelect
               value={resolution}
-              options={RESOLUTION_OPTIONS}
+              options={resolutionOptions}
               onValueChange={setResolution}
               ariaLabel="Choose PNG export resolution"
               searchPlaceholder="Search resolution…"

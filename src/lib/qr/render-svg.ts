@@ -128,9 +128,16 @@ function renderFrameChrome(params: {
   const caption = style.frame.text.trim().slice(0, 32);
   const textFill = pickReadableTextColor(frameColor);
   const baseFont = qrSize * 0.068;
-  const fontSize = Math.round(
-    caption.length > 18 ? baseFont * (18 / caption.length) : baseFont,
+  const scaledFont =
+    caption.length > 18 ? baseFont * (18 / caption.length) : baseFont;
+  const maxCaptionWidth =
+    style.frame.type === 'bottom-pill'
+      ? Math.round(qrSize * 0.86) - 28
+      : totalW - 32;
+  const widthBoundFont = Math.floor(
+    maxCaptionWidth / Math.max(1, caption.length * 0.72),
   );
+  const fontSize = Math.max(8, Math.min(Math.round(scaledFont), widthBoundFont));
   const fontFamily =
     'system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif';
 

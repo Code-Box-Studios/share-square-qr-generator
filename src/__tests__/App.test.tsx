@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
@@ -147,5 +147,51 @@ describe('Share Square QR Studio integration', () => {
       container.querySelectorAll('button'),
     ).filter((btn) => btn.hasAttribute('title'));
     expect(buttonsWithTitle).toHaveLength(0);
+  });
+
+  it('syncs Toaster theme on toggle, handles missing clipboard on payload copy, supports logo drag-drop, and shows aspect-ratio PNG resolution', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    });
+
+    render(<App />);
+
+    // 1. Resolution combobox shows actual framed aspect ratio (e.g. 1024 × 1207 px, not 1024 × 1024 px)
+    await user.click(
+      screen.getByRole('combobox', { name: /choose png export resolution/i }),
+    );
+    expect(await screen.findByText(/1024 × 1207 px/i)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    // 2. Missing clipboard shows error toast instead of false success
+    await user.click(
+      screen.getByRole('button', { name: /copy encoded payload string/i }),
+    );
+    expect(
+      await screen.findByText(/clipboard is unavailable/i),
+    ).toBeInTheDocument();
+
+    // 3. Switching to dark mode updates Toaster theme attribute
+    await user.click(
+      screen.getByRole('button', { name: /switch to dark mode/i }),
+    );
+    await waitFor(() => {
+      const toasterList = document.querySelector('[data-sonner-toaster]');
+      expect(toasterList).toHaveAttribute('data-sonner-theme', 'dark');
+    });
+
+    // 4. Logo dropzone accepts dropped PNG and locks EC to H
+    await user.click(screen.getByRole('tab', { name: /^logo$/i }));
+    const dropzone = screen.getByTestId('logo-dropzone');
+    const pngFile = new File([new Uint8Array([137, 80, 78, 71])], 'logo.png', {
+      type: 'image/png',
+    });
+    fireEvent.drop(dropzone, { dataTransfer: { files: [pngFile] } });
+
+    expect(
+      await screen.findByText(/error correction is locked to h/i),
+    ).toBeInTheDocument();
   });
 });
